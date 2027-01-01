@@ -438,7 +438,7 @@ export default function InvoiceGenerator() {
                       </div>
                       <div className="text-sm text-muted-foreground">
                         <p>No:64 Murugan Koil Street, North Barathipuram, Shanmugapuram, Pondicherry-09</p>
-                        <p>Phone: +91 93858 20287 | Email: lumiwaves1@gmail.com</p>
+                        <p>Phone: +91 81227 92806 | Email: lumiwaves1@gmail.com</p>
                       </div>
                     </div>
 

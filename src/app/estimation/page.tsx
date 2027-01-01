@@ -164,7 +164,7 @@ const EstimationPage = () => {
 
     const [quotationNumber, setQuotationNumber] = useState("");
     const [quotationDate, setQuotationDate] = useState("");
-    const [customerDetails, setCustomerDetails] = useState("GUNA\nLUMIWAVES\nPh: 9385820287");
+    const [customerDetails, setCustomerDetails] = useState("GUNA\nLUMIWAVES\nPh: 8122792806");
     const [placeOfSupply, setPlaceOfSupply] = useState("33-TAMIL NADU");
     const [validity, setValidity] = useState("");
     const [dispatchFrom, setDispatchFrom] = useState("No:64 Murugan Koil Street, North Bharathipuram,\nShanmugapuram, Pondicherry - 605009");
@@ -374,7 +374,7 @@ const EstimationPage = () => {
                             <p className="font-semibold text-gray-700">Solar &amp; Smart Energy Solutions</p>
                             <p>No:64 Murugan Koil Street, North Bharathipuram,</p>
                             <p>Shanmugapuram, Pondicherry - 605009</p>
-                            <p>Mobile: +91 93858 20287 | Email: lumiwaves1@gmail.com</p>
+                            <p>Mobile: +91 81227 92806 | Email: lumiwaves1@gmail.com</p>
                             <p>Website: WWW.LUMIWAVES.COM</p>
                         </div>
                     </div>

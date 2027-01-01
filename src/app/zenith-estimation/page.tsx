@@ -6,8 +6,13 @@ import html2canvas from "html2canvas";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Trash2, Download, Printer } from "lucide-react";
+import { Plus, Trash2, Download, Printer, Package } from "lucide-react";
 import ToolHeader from "@/components/Header/Header";
+import { ZenithProductPicker } from "@/components/ZenithProductPicker";
+import {
+    formatZenithProductDescription,
+    type ZenithProduct,
+} from "@/lib/zenith-products";
 
 interface EstimateItem {
     id: string;
@@ -115,6 +120,14 @@ function EditableCell({
     isExportingPDF?: boolean;
 }) {
     const textAlign = align === "center" ? "text-center" : align === "right" ? "text-right" : "text-left";
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+    useEffect(() => {
+        if (multiline && !isExportingPDF && textareaRef.current) {
+            textareaRef.current.style.height = "auto";
+            textareaRef.current.style.height = textareaRef.current.scrollHeight + "px";
+        }
+    }, [value, multiline, isExportingPDF]);
 
     if (isExportingPDF) {
         return (
@@ -127,6 +140,7 @@ function EditableCell({
     if (multiline) {
         return (
             <Textarea
+                ref={textareaRef}
                 placeholder={placeholder}
                 value={value}
                 rows={1}
@@ -164,6 +178,8 @@ const ZenithEstimationPage = () => {
     const [items, setItems] = useState<EstimateItem[]>([
         { id: "1", description: "", quantity: 1, unitPrice: 0 },
     ]);
+    const [pickerOpen, setPickerOpen] = useState(false);
+    const [pickerTargetRowId, setPickerTargetRowId] = useState<string | null>(null);
 
     useEffect(() => {
         const generateNumber = () => {
@@ -183,6 +199,51 @@ const ZenithEstimationPage = () => {
             ...items,
             { id: Date.now().toString(), description: "", quantity: 1, unitPrice: 0 },
         ]);
+    };
+
+    const openAddFromCatalog = () => {
+        setPickerTargetRowId(null);
+        setPickerOpen(true);
+    };
+
+    const openSelectForRow = (id: string) => {
+        setPickerTargetRowId(id);
+        setPickerOpen(true);
+    };
+
+    const handleProductSelect = (product: ZenithProduct) => {
+        const description = formatZenithProductDescription(product);
+        const unitPrice = product.price ?? 0;
+
+        if (pickerTargetRowId) {
+            setItems((prev) =>
+                prev.map((item) =>
+                    item.id === pickerTargetRowId
+                        ? { ...item, description, unitPrice }
+                        : item
+                )
+            );
+            return;
+        }
+
+        setItems((prev) => {
+            if (
+                prev.length === 1 &&
+                prev[0].description.trim() === "" &&
+                (parseFloat(String(prev[0].unitPrice)) || 0) === 0
+            ) {
+                return [{ ...prev[0], description, unitPrice }];
+            }
+            return [
+                ...prev,
+                {
+                    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                    description,
+                    quantity: 1,
+                    unitPrice,
+                },
+            ];
+        });
     };
 
     const removeItem = (id: string) => {
@@ -343,8 +404,12 @@ const ZenithEstimationPage = () => {
                         <tr>
                             <td className="border-r border-black p-4 w-[60%] align-top">
                                 <div className="flex gap-4 items-start">
-                                    <div className="w-24 h-24 flex-shrink-0 flex items-center justify-center">
-                                        <img src="" alt="" className="max-w-full max-h-full object-contain" />
+                                    <div className="w-32 h-20 flex-shrink-0 flex items-center justify-center bg-black rounded-sm p-1.5 overflow-hidden mt-0.5">
+                                        <img
+                                            src="/zenith-logo.jpg"
+                                            alt="Zenith Automation Logo"
+                                            className="w-full h-full object-contain"
+                                        />
                                     </div>
                                     <div className="text-[13px] leading-snug flex flex-col gap-1 min-w-0 break-words">
                                         <h1 className="text-xl font-medium uppercase text-black mb-1">
@@ -444,10 +509,22 @@ const ZenithEstimationPage = () => {
                                     {index + 1}
                                 </td>
                                 <td className="border-b border-r border-black p-2 align-top break-words">
+                                    {!isExportingPDF && (
+                                        <div className="mb-1 print:hidden" data-html2canvas-ignore="true">
+                                            <button
+                                                type="button"
+                                                onClick={() => openSelectForRow(item.id)}
+                                                className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded px-2 py-0.5 transition-colors"
+                                            >
+                                                <Package className="w-3 h-3" />
+                                                Select from catalog
+                                            </button>
+                                        </div>
+                                    )}
                                     <EditableCell
                                         isExportingPDF={isExportingPDF}
                                         multiline
-                                        placeholder="Item description"
+                                        placeholder="Select a product or enter description"
                                         value={item.description}
                                         onChange={(v) => updateItem(item.id, "description", v)}
                                     />
@@ -487,11 +564,14 @@ const ZenithEstimationPage = () => {
                     </tbody>
                 </table>
 
-                {/* ADD ITEM BUTTON */}
+                {/* ADD ITEM BUTTONS */}
                 {!isExportingPDF && (
-                    <div className="mb-4 mt-2 print:hidden" data-html2canvas-ignore="true">
-                        <Button onClick={addItem} variant="outline" className="w-full border-dashed bg-white">
-                            <Plus className="w-4 h-4 mr-2" /> Add Item
+                    <div className="mb-4 mt-2 flex flex-col sm:flex-row gap-2 print:hidden" data-html2canvas-ignore="true">
+                        <Button onClick={openAddFromCatalog} className="flex-1 bg-black hover:bg-gray-800 text-white">
+                            <Package className="w-4 h-4 mr-2" /> Add from Product Catalog
+                        </Button>
+                        <Button onClick={addItem} variant="outline" className="flex-1 border-dashed bg-white">
+                            <Plus className="w-4 h-4 mr-2" /> Add Custom Item
                         </Button>
                     </div>
                 )}
@@ -564,6 +644,13 @@ const ZenithEstimationPage = () => {
                 </div>
             </div>
             </div>
+
+            <ZenithProductPicker
+                open={pickerOpen}
+                onClose={() => setPickerOpen(false)}
+                onSelect={handleProductSelect}
+                mode={pickerTargetRowId ? "select" : "add"}
+            />
         </div>
     );
 };
