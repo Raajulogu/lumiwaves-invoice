@@ -113,7 +113,7 @@
   }
 
   /* Only the invoice and its children are visible */
-  #print-area, #invoice-card * {
+  #print-area, #print-area *, #invoice-card * {
     visibility: visible;
   }
 

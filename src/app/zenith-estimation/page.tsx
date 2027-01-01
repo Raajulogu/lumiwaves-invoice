@@ -118,7 +118,7 @@ function EditableCell({
 
     if (isExportingPDF) {
         return (
-            <div className={`text-[13px] font-medium text-black leading-normal py-1 w-full ${textAlign} ${className}`}>
+            <div className={`text-[13px] font-medium text-black leading-snug py-0.5 w-full whitespace-pre-wrap break-words ${textAlign} ${className}`}>
                 {value || ""}
             </div>
         );
@@ -229,16 +229,17 @@ const ZenithEstimationPage = () => {
             const canvas = await html2canvas(element, {
                 scale: 2,
                 useCORS: true,
+                backgroundColor: "#ffffff",
                 logging: false,
-                scrollY: -window.scrollY,
-                windowHeight: element.scrollHeight,
+                scrollX: 0,
+                scrollY: 0,
             });
 
             const pdf = new jsPDF("p", "mm", "a4");
             const pdfWidth = pdf.internal.pageSize.getWidth();
             const pdfHeight = pdf.internal.pageSize.getHeight();
 
-            const margin = 10; // mm on all four sides
+            const margin = 12; // mm on all four sides
             const contentW = pdfWidth - 2 * margin;
             const contentH = pdfHeight - 2 * margin;
 
@@ -259,7 +260,7 @@ const ZenithEstimationPage = () => {
             let currentY = 0;
 
             while (currentY < canvas.height - 5) {
-                let targetY = currentY + canvasPageHeight;
+                const targetY = currentY + canvasPageHeight;
 
                 if (targetY >= canvas.height) {
                     slices.push({ srcY: currentY, srcH: canvas.height - currentY });
@@ -269,13 +270,13 @@ const ZenithEstimationPage = () => {
                 let adjustedY = targetY;
                 for (const block of blockBounds) {
                     if (block.top < targetY && block.bottom > targetY) {
-                        if (block.top > currentY + 30) {
+                        if (block.top > currentY + 30 && block.height <= canvasPageHeight) {
                             adjustedY = Math.min(adjustedY, block.top);
                         }
                     }
                 }
 
-                const srcH = adjustedY - currentY;
+                const srcH = Math.max(1, adjustedY - currentY);
                 slices.push({ srcY: currentY, srcH });
                 currentY = adjustedY;
             }
@@ -323,10 +324,13 @@ const ZenithEstimationPage = () => {
             </div>
 
             {/* ESTIMATION DOCUMENT */}
+            <div id="print-area">
             <div
                 ref={printRef}
-                className="max-w-4xl mx-auto bg-white p-10 text-sm text-black shadow-lg"
-                style={{ minHeight: '297mm' }}
+                className={`max-w-4xl mx-auto bg-white text-sm text-black ${
+                    isExportingPDF ? "p-0 shadow-none" : "p-10 shadow-lg"
+                }`}
+                style={{ minHeight: isExportingPDF ? undefined : '297mm' }}
             >
                 {/* COMPANY HEADER BLOCK */}
                 <div className="avoid-break text-center text-xl font-medium py-3">
@@ -334,15 +338,15 @@ const ZenithEstimationPage = () => {
                 </div>
 
                 {/* Main Header Table */}
-                <table className="avoid-break w-full border border-black text-sm border-collapse">
+                <table className="avoid-break w-full table-fixed border border-black text-sm border-collapse">
                     <tbody>
                         <tr>
                             <td className="border-r border-black p-4 w-[60%] align-top">
                                 <div className="flex gap-4 items-start">
                                     <div className="w-24 h-24 flex-shrink-0 flex items-center justify-center">
-                                        <img src="" alt="" className="max-w-full max-h-full" />
+                                        <img src="" alt="" className="max-w-full max-h-full object-contain" />
                                     </div>
-                                    <div className="text-[13px] leading-snug flex flex-col gap-1">
+                                    <div className="text-[13px] leading-snug flex flex-col gap-1 min-w-0 break-words">
                                         <h1 className="text-xl font-medium uppercase text-black mb-1">
                                             ZENITH AUTOMATION
                                         </h1>
@@ -350,19 +354,19 @@ const ZenithEstimationPage = () => {
                                         <br />
                                         <p>No:64 Murugan Koil Street, North Bharathipuram</p>
                                         <p>Shanmugapuram, Pondicherry - 605009</p>
-                                        <p>Phone: +91 93858 20287</p>
+                                        <p>Phone: +91 81227 92806</p>
                                         <p>Email: zenithautomation1@gmail.com</p>
                                     </div>
                                 </div>
                             </td>
                             <td className="w-[40%] p-0 align-top">
-                                <table className="w-full h-full border-collapse">
+                                <table className="w-full table-fixed border-collapse">
                                     <tbody>
                                         <tr>
                                             <td className="border-b border-black p-3 w-1/2 align-top">
                                                 <p className="text-gray-800 text-[11px] mb-1 font-medium">Quotation No</p>
                                                 {isExportingPDF ? (
-                                                    <p className="font-semibold text-[13px] text-black">{quotationNumber}</p>
+                                                    <p className="font-semibold text-[13px] text-black break-words">{quotationNumber}</p>
                                                 ) : (
                                                     <Input
                                                         value={quotationNumber}
@@ -374,7 +378,7 @@ const ZenithEstimationPage = () => {
                                             <td className="border-b border-l border-black p-3 w-1/2 align-top">
                                                 <p className="text-gray-800 text-[11px] mb-1 font-medium">Quotation Date</p>
                                                 {isExportingPDF ? (
-                                                    <p className="font-semibold text-[13px] text-black">{quotationDate}</p>
+                                                    <p className="font-semibold text-[13px] text-black break-words">{quotationDate}</p>
                                                 ) : (
                                                     <Input
                                                         type="text"
@@ -386,7 +390,7 @@ const ZenithEstimationPage = () => {
                                             </td>
                                         </tr>
                                         <tr>
-                                            <td colSpan={2} className="p-3 h-full min-h-[60px] align-top">
+                                            <td colSpan={2} className="p-3 min-h-[60px] align-top">
                                             </td>
                                         </tr>
                                     </tbody>
@@ -395,13 +399,13 @@ const ZenithEstimationPage = () => {
                         </tr>
                     </tbody>
                 </table>
-                <table className="avoid-break w-full border-x border-b border-black text-sm mb-4 border-collapse">
+                <table className="avoid-break w-full table-fixed border-x border-b border-black text-sm mb-4 border-collapse">
                     <tbody>
                         <tr>
                             <td className="p-3 align-top min-h-[60px]">
                                 <p className="text-gray-800 text-[11px] mb-1 font-medium">Estimate For</p>
                                 {isExportingPDF ? (
-                                    <div className="text-[13px] font-medium text-black leading-normal whitespace-pre-wrap">{customerDetails || " "}</div>
+                                    <div className="text-[13px] font-medium text-black leading-snug whitespace-pre-wrap break-words">{customerDetails || " "}</div>
                                 ) : (
                                     <Textarea
                                         placeholder="Customer Details"
@@ -420,24 +424,26 @@ const ZenithEstimationPage = () => {
                 </table>
 
                 {/* ITEMS TABLE */}
-                <table className="avoid-break w-full border-l border-r border-t border-black text-sm border-collapse">
+                <table className="w-full table-fixed border border-black text-sm border-collapse">
                     <thead className="bg-[#fcfcfc]">
-                        <tr>
-                            <th className="border-b border-r border-black p-2 text-center w-[5%] text-[13px] font-medium align-middle border-l-[#fcfcfc] border-l-0">#</th>
-                            <th className="border-b border-r border-black p-2 text-left w-[40%] text-[13px] font-medium align-middle">Description</th>
-                            <th className="border-b border-r border-black p-2 text-center w-[15%] text-[13px] font-medium align-middle">Qty</th>
-                            <th className="border-b border-r border-black p-2 text-right w-[15%] text-[13px] font-medium align-middle">Unit Price</th>
-                            <th className="border-b border-r border-black p-2 text-right w-[20%] text-[13px] font-medium align-middle">Amount</th>
-                            <th className="border-b border-black p-2 w-[5%] print:hidden align-middle" data-html2canvas-ignore="true"></th>
+                        <tr className="avoid-break">
+                            <th className="border-b border-r border-black p-2 text-center w-[6%] text-[13px] font-medium align-middle">#</th>
+                            <th className={`border-b border-r border-black p-2 text-left text-[13px] font-medium align-middle ${isExportingPDF ? "w-[46%]" : "w-[42%]"}`}>Description</th>
+                            <th className="border-b border-r border-black p-2 text-center w-[10%] text-[13px] font-medium align-middle">Qty</th>
+                            <th className={`border-b border-r border-black p-2 text-right text-[13px] font-medium align-middle ${isExportingPDF ? "w-[18%]" : "w-[17%]"}`}>Unit Price</th>
+                            <th className={`border-b border-black p-2 text-right text-[13px] font-medium align-middle ${isExportingPDF ? "w-[20%] border-r-0" : "w-[19%] border-r"}`}>Amount</th>
+                            {!isExportingPDF && (
+                                <th className="border-b border-black p-2 w-[6%] print:hidden align-middle" data-html2canvas-ignore="true"></th>
+                            )}
                         </tr>
                     </thead>
                     <tbody>
                         {items.map((item, index) => (
-                            <tr key={item.id} className="avoid-break align-middle">
-                                <td className="border-b border-r border-black p-2 text-center align-middle border-l-0 text-[13px] font-medium">
+                            <tr key={item.id} className="avoid-break align-top">
+                                <td className="border-b border-r border-black p-2 text-center align-top text-[13px] font-medium">
                                     {index + 1}
                                 </td>
-                                <td className="border-b border-r border-black p-2 align-middle">
+                                <td className="border-b border-r border-black p-2 align-top break-words">
                                     <EditableCell
                                         isExportingPDF={isExportingPDF}
                                         multiline
@@ -446,7 +452,7 @@ const ZenithEstimationPage = () => {
                                         onChange={(v) => updateItem(item.id, "description", v)}
                                     />
                                 </td>
-                                <td className="border-b border-r border-black p-2 align-middle">
+                                <td className="border-b border-r border-black p-2 align-top">
                                     <EditableCell
                                         isExportingPDF={isExportingPDF}
                                         type="text"
@@ -456,7 +462,7 @@ const ZenithEstimationPage = () => {
                                         onChange={(v) => updateItem(item.id, "quantity", v)}
                                     />
                                 </td>
-                                <td className="border-b border-r border-black p-2 align-middle">
+                                <td className="border-b border-r border-black p-2 align-top">
                                     <EditableCell
                                         isExportingPDF={isExportingPDF}
                                         type="text"
@@ -466,31 +472,35 @@ const ZenithEstimationPage = () => {
                                         onChange={(v) => updateItem(item.id, "unitPrice", v)}
                                     />
                                 </td>
-                                <td className="border-b border-r border-black p-2 text-right text-[13px] align-middle font-medium">
+                                <td className={`border-b border-black p-2 text-right text-[13px] align-top font-medium break-words ${isExportingPDF ? "border-r-0" : "border-r"}`}>
                                     ₹{((parseFloat(String(item.quantity)) || 0) * (parseFloat(String(item.unitPrice)) || 0)).toFixed(2)}
                                 </td>
-                                <td className="border-b border-black p-2 text-center align-middle print:hidden border-r-0" data-html2canvas-ignore="true">
-                                    <button onClick={() => removeItem(item.id)} className="inline-flex items-center justify-center">
-                                        <Trash2 className="w-4 h-4 text-red-500 hover:text-red-700" />
-                                    </button>
-                                </td>
+                                {!isExportingPDF && (
+                                    <td className="border-b border-black p-2 text-center align-top print:hidden" data-html2canvas-ignore="true">
+                                        <button onClick={() => removeItem(item.id)} className="inline-flex items-center justify-center">
+                                            <Trash2 className="w-4 h-4 text-red-500 hover:text-red-700" />
+                                        </button>
+                                    </td>
+                                )}
                             </tr>
                         ))}
                     </tbody>
                 </table>
 
                 {/* ADD ITEM BUTTON */}
-                <div className="mb-4 mt-2 print:hidden" data-html2canvas-ignore="true">
-                    <Button onClick={addItem} variant="outline" className="w-full border-dashed bg-white">
-                        <Plus className="w-4 h-4 mr-2" /> Add Item
-                    </Button>
-                </div>
+                {!isExportingPDF && (
+                    <div className="mb-4 mt-2 print:hidden" data-html2canvas-ignore="true">
+                        <Button onClick={addItem} variant="outline" className="w-full border-dashed bg-white">
+                            <Plus className="w-4 h-4 mr-2" /> Add Item
+                        </Button>
+                    </div>
+                )}
 
                 {/* FOOTER TOTALS */}
-                <table className="avoid-break w-full border border-black text-sm border-collapse mb-8 mt-[-1px]">
+                <table className={`avoid-break w-full table-fixed border border-black text-sm border-collapse mb-8 ${isExportingPDF ? "border-t-0" : ""}`}>
                     <tbody>
                         <tr>
-                            <td className="border-r border-b border-black p-3 w-[60%] align-top">
+                            <td className="border-r border-b border-black p-3 w-[60%] align-top break-words">
                                 <p className="text-gray-800 text-[11px] mb-1 font-medium">Estimate Amount in Words</p>
                                 <EditableCell
                                     isExportingPDF={isExportingPDF}
@@ -504,36 +514,30 @@ const ZenithEstimationPage = () => {
                                             setAmountInWords(val);
                                         }
                                     }}
-                                    className="font-semibold text-black leading-normal"
+                                    className="font-semibold text-black leading-snug"
                                     placeholder="Amount in words..."
                                 />
                             </td>
-                            <td className="border-b border-black p-0 w-[40%] align-top">
-                                <table className="w-full h-full border-collapse">
-                                    <tbody>
-                                        <tr>
-                                            <td className="p-3 text-[11px]">
-                                                Amounts
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td className="p-3 pt-0 flex justify-between items-center font-semibold text-black">
-                                                <span>Total</span>
-                                                <span>₹{calculateTotal().toFixed(2)}</span>
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                            <td className="border-b border-black p-3 w-[40%] align-top">
+                                <p className="text-[11px] text-gray-800 mb-2">Amounts</p>
+                                <div className="flex justify-between items-center font-semibold text-black text-[13px]">
+                                    <span>Total</span>
+                                    <span>₹{calculateTotal().toFixed(2)}</span>
+                                </div>
                             </td>
                         </tr>
                         <tr>
-                            <td className="border-r border-black p-3 align-top h-24">
-                                <p className="text-gray-800 text-[11px] mb-1 inline">For payment contact : </p>
-                                <span className="text-black font-semibold text-[11px]">+91 93858 20287</span>
+                            <td className="border-r border-black p-3 align-top">
+                                <div className="min-h-[84px]">
+                                    <p className="text-gray-800 text-[11px] mb-1 inline">For payment contact : </p>
+                                    <span className="text-black font-semibold text-[11px]">+91 81227 92806</span>
+                                </div>
                             </td>
-                            <td className="p-3 align-top text-center h-24 relative">
-                                <p className="text-black text-[10px] font-semibold mt-2">For: ZENITH AUTOMATION</p>
-                                <p className="text-[10px] text-gray-800 absolute bottom-3 left-0 right-0">Authorized Signatory</p>
+                            <td className="p-3 align-top text-center">
+                                <div className="flex flex-col justify-between min-h-[84px]">
+                                    <p className="text-black text-[10px] font-semibold mt-1">For: ZENITH AUTOMATION</p>
+                                    <p className="text-[10px] text-gray-800 mb-1">Authorized Signatory</p>
+                                </div>
                             </td>
                         </tr>
                     </tbody>
@@ -558,6 +562,7 @@ const ZenithEstimationPage = () => {
                         ))}
                     </div>
                 </div>
+            </div>
             </div>
         </div>
     );
